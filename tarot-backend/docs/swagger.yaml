@@ -1,0 +1,278 @@
+basePath: /api/v1
+definitions:
+  github_com_kittikun_tarot-backend_internal_pkg_response.ErrorBody:
+    properties:
+      code:
+        type: string
+      message:
+        type: string
+    type: object
+  github_com_kittikun_tarot-backend_internal_pkg_response.ErrorResponse:
+    properties:
+      error:
+        $ref: '#/definitions/github_com_kittikun_tarot-backend_internal_pkg_response.ErrorBody'
+    type: object
+  github_com_kittikun_tarot-backend_internal_pkg_response.SuccessResponse:
+    properties:
+      data: {}
+    type: object
+  internal_handler_http.AuthResponse:
+    properties:
+      token:
+        type: string
+      user:
+        $ref: '#/definitions/internal_handler_http.UserResponse'
+    type: object
+  internal_handler_http.LoginRequest:
+    properties:
+      email:
+        example: user@example.com
+        type: string
+      password:
+        example: secret123
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  internal_handler_http.ReadRequest:
+    properties:
+      category:
+        enum:
+        - love
+        - career
+        - finance
+        - health
+        example: love
+        type: string
+      question:
+        example: ความรักของฉันจะเป็นอย่างไร
+        maxLength: 300
+        minLength: 3
+        type: string
+    required:
+    - category
+    - question
+    type: object
+  internal_handler_http.RegisterRequest:
+    properties:
+      email:
+        example: user@example.com
+        type: string
+      name:
+        example: Somchai
+        maxLength: 80
+        minLength: 1
+        type: string
+      password:
+        example: secret123
+        maxLength: 72
+        minLength: 6
+        type: string
+    required:
+    - email
+    - name
+    - password
+    type: object
+  internal_handler_http.UserResponse:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: AI-powered tarot reading API (Gemini + PostgreSQL + Redis).
+  title: Tarot AI API
+  version: "1.0"
+paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: credentials
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler_http.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_kittikun_tarot-backend_internal_pkg_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_handler_http.AuthResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_kittikun_tarot-backend_internal_pkg_response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/github_com_kittikun_tarot-backend_internal_pkg_response.ErrorResponse'
+      summary: Log in
+      tags:
+      - auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: registration
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler_http.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_kittikun_tarot-backend_internal_pkg_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_handler_http.AuthResponse'
+              type: object
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_kittikun_tarot-backend_internal_pkg_response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/github_com_kittikun_tarot-backend_internal_pkg_response.ErrorResponse'
+      summary: Register a new account
+      tags:
+      - auth
+  /cards:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_kittikun_tarot-backend_internal_pkg_response.SuccessResponse'
+      summary: List all tarot cards (Major Arcana)
+      tags:
+      - cards
+  /tarot/daily:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_kittikun_tarot-backend_internal_pkg_response.SuccessResponse'
+      summary: Get today's shared daily card
+      tags:
+      - tarot
+  /tarot/history:
+    get:
+      parameters:
+      - description: page size (default 20)
+        in: query
+        name: limit
+        type: integer
+      - description: offset (default 0)
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_kittikun_tarot-backend_internal_pkg_response.SuccessResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_kittikun_tarot-backend_internal_pkg_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List the current user's past readings
+      tags:
+      - tarot
+  /tarot/history/{id}:
+    get:
+      parameters:
+      - description: reading id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_kittikun_tarot-backend_internal_pkg_response.SuccessResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_kittikun_tarot-backend_internal_pkg_response.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_kittikun_tarot-backend_internal_pkg_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get a single reading by id
+      tags:
+      - tarot
+  /tarot/read:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: reading request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler_http.ReadRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/github_com_kittikun_tarot-backend_internal_pkg_response.SuccessResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_kittikun_tarot-backend_internal_pkg_response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/github_com_kittikun_tarot-backend_internal_pkg_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Draw 3 cards and get an AI tarot reading
+      tags:
+      - tarot
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer <token>"
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

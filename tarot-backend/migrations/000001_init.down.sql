@@ -1,0 +1,4 @@
+DROP TABLE IF EXISTS reading_cards;
+DROP TABLE IF EXISTS tarot_readings;
+DROP TABLE IF EXISTS tarot_cards;
+DROP TABLE IF EXISTS users;
